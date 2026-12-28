@@ -1,0 +1,1155 @@
+{
+  "name": "Salon Booking & Walk-In OS",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -752,
+        -48
+      ],
+      "id": "2a0ca09a-5088-43e3-b17a-a82940ab31bd",
+      "name": "Barber Text Trigger",
+      "webhookId": "f35d8059-49ed-4975-8de6-123f0ccee747",
+      "credentials": {
+        "telegramApi": {
+          "id": "FcwQDWcNkLxUbpZB",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.cal.com/v2/bookings",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "status",
+              "value": "upcoming"
+            },
+            {
+              "name": "afterstart",
+              "value": "={{ $now.setZone( 'Africa/Lagos').startOf('hour').plus({ hours: 1}).minus({ minutes: 5}).toUTC().toISO() }}"
+            },
+            {
+              "name": "beforeEnd",
+              "value": "={{ $now.setZone( 'Africa/Lagos').startOf('hour').plus({ hours: 2}).toUTC().toISO() }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "cal-api-version",
+              "value": "2024-08-13"
+            },
+            {
+              "name": "Authorization",
+              "value": "YOUR_CAL_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n{\n  \"start\": $now.setZone('Africa/Lagos').plus({ minutes: 2 }).startOf('minute').toUTC().toISO(),\n  \"eventTypeSlug\": \"general-hair-cut\",\n  \"username\": \"pj-barber-shop-ede4wq\",\n  \"attendee\": {\n    \"name\": \"Walk-In Client\",\n    \"email\": \"pj.dladybarber@gmail.com\",\n    \"timeZone\": \"Africa/Lagos\"\n  },\n  \"bookingFieldsResponses\": {\n    \"attendeePhoneNumber\": \"+2348000000000\",\n    \"title\": \"Walk-In Client (In Chair Now)\"\n  }\n}\n}}",
+        "options": {
+          "allowUnauthorizedCerts": false,
+          "timeout": 10000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -208,
+        -64
+      ],
+      "id": "b3b5b115-cc3d-4060-83a7-d5962b0b023d",
+      "name": "HTTP Request (Check Next Hour Bookings)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.cal.com/v2/bookings",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "cal-api-version",
+              "value": "2026-02-25"
+            },
+            {
+              "name": "Authorization",
+              "value": "YOUR_CAL_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{\n{\n  \"start\": $now.setZone('Africa/Lagos').startOf('hour').plus({ hours: 1 }).toUTC().toISO(),\n  \"eventTypeSlug\": \"general-hair-cut\",\n  \"username\": \"pj-barber-shop-ede4wq\",\n  \"skipBookingLimits\": true,\n  \"attendee\": {\n    \"name\": \"Walk-In Client\",\n    \"email\": \"pj.dladybarber@gmail.com\",\n    \"timeZone\": \"Africa/Lagos\"\n  },\n  \"bookingFieldsResponses\": {\n    \"attendeePhoneNumber\": \"+2348000000000\",\n    \"title\": \"Walk-In Client (In Chair)\"\n  }\n}\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        576,
+        -224
+      ],
+      "id": "fce24493-9cee-4a3e-9190-3011dc294b01",
+      "name": "Book Walk-In Slot"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Barber Text Trigger').item.json.message.from.id }}",
+        "text": "=✅ {{ $now.setZone('Africa/Lagos').startOf('hour').plus({ hours: 1 }).toFormat('hh:mm a') }} was open and is now BLOCKED for Walk-In Client.",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        -80
+      ],
+      "id": "503db320-579a-4957-afc0-134a2ae457fd",
+      "name": "Confirm Slot Blocked",
+      "webhookId": "7b6c2a50-2fd7-4cc3-96e0-5e90f1452d60",
+      "credentials": {
+        "telegramApi": {
+          "id": "FcwQDWcNkLxUbpZB",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Barber Text Trigger').item.json.message.chat.id }}",
+        "text": "=⚠️ SLOT CONFLICT at {{ $now.setZone('Africa/Lagos').startOf('hour').plus({ hours: 1 }).toFormat('hh:mm a') }}!\n\nAlready booked by: {{ $('HTTP Request (Check Next Hour Bookings)').item.json.data[0].attendees[0].name }}\nService: {{ $('HTTP Request (Check Next Hour Bookings)').item.json.data[0].title }}\n\nConfirm with the client if they are still attending, or ask the walk-in to book the next open slot online.",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        592,
+        80
+      ],
+      "id": "d10eb52c-a991-479b-85d6-4264aa99265a",
+      "name": "Send Conflict Alert",
+      "webhookId": "adf49617-380f-4c4d-b081-ec488e29d0b8",
+      "credentials": {
+        "telegramApi": {
+          "id": "FcwQDWcNkLxUbpZB",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "events": [
+          "BOOKING_CREATED",
+          "BOOKING_CANCELLED",
+          "BOOKING_RESCHEDULED"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.calTrigger",
+      "typeVersion": 3,
+      "position": [
+        -768,
+        -416
+      ],
+      "id": "27af3f11-ea2a-46c0-811c-434409175f7c",
+      "name": "On Booking Created / updated",
+      "webhookId": "80324812-ba3d-4fce-b157-cdff652e825b",
+      "credentials": {
+        "calApi": {
+          "id": "OJtF8norDKNvhf0Q",
+          "name": "Cal account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4ae110ac-a34a-4421-809c-73c03a1ae013",
+              "name": "Booking ID",
+              "value": "={{ $json.bookingId }}",
+              "type": "number"
+            },
+            {
+              "id": "bae8457b-fc36-4376-88a0-bc627520562a",
+              "name": "Booking Ref",
+              "value": "=PJ-{{ $json.bookingId }}",
+              "type": "string"
+            },
+            {
+              "id": "5c6fadda-39c9-4ecb-aff1-09914a27ed0c",
+              "name": "Status",
+              "value": "={{ $json.status }}",
+              "type": "string"
+            },
+            {
+              "id": "30917025-7278-4f48-8c73-c3e3acaab126",
+              "name": "Name",
+              "value": "={{ $json.responses.name.value }}",
+              "type": "string"
+            },
+            {
+              "id": "fb7959cc-66d0-4292-9ef7-bfe549bc7c62",
+              "name": "Email Address",
+              "value": "={{ $json.responses.email.value }}",
+              "type": "string"
+            },
+            {
+              "id": "da017391-4ad5-4813-8c0d-648f84250313",
+              "name": "Phone Number",
+              "value": "={{ $json.responses.attendeePhoneNumber.value }}",
+              "type": "string"
+            },
+            {
+              "id": "2dfaf964-cf68-4f8f-aac0-fd53eacc3c6f",
+              "name": "Service",
+              "value": "={{ $json.responses.title.value }}",
+              "type": "string"
+            },
+            {
+              "id": "8f938ed7-a920-4b3c-8b1f-79076017f543",
+              "name": "Additional Notes",
+              "value": "={{ $json.additionalNotes }}",
+              "type": "string"
+            },
+            {
+              "id": "7f8d2692-6f5f-4a24-93aa-9943bd10c0f6",
+              "name": "Time",
+              "value": "={{ DateTime.fromISO($json.startTime).setZone('Africa/Lagos').toFormat('ccc, dd LLL yyyy | hh:mm a') }} - {{ DateTime.fromISO($json.endTime).setZone('Africa/Lagos').toFormat('hh:mm a') }}",
+              "type": "string"
+            },
+            {
+              "id": "103b6ae5-39d7-46ae-afdf-11944dd89b54",
+              "name": "Status Header",
+              "value": "={{ $json.triggerEvent === 'BOOKING_CANCELLED' ? '❌ CANCELLED APPOINTMENT' : ($json.triggerEvent === 'BOOKING_RESCHEDULED' ? '🔄 RESCHEDULED APPOINTMENT' : '✅ NEW APPOINTMENT') }}",
+              "type": "string"
+            },
+            {
+              "id": "21caa0ed-23a1-4eb6-83b7-f99adde3e19e",
+              "name": "WhatsApp Link",
+              "value": "={{ 'https://wa.me/' + $json.responses.attendeePhoneNumber.value.replace(/[^0-9]/g, '').replace(/^0/, '234') + '?text=' + encodeURIComponent('Hello ' + $json.responses.name.value + ', your ' + $json.responses.title.value + ' slot (PJ-' + $json.uid.slice(0, 6).toUpperCase() + ') is confirmed!') }}\n",
+              "type": "string"
+            },
+            {
+              "id": "3651d745-83f7-4c51-b8c6-9afcaa799ba9",
+              "name": "End Time ISO",
+              "value": "={{ $json.endTime }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -464,
+        -416
+      ],
+      "id": "87284f8c-85a3-49e4-a55d-ec46c3d85140",
+      "name": "Normalize Booking data"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1quPPt0o-VzqPlEHdR0ghe6I-xUjAvkPJzZNXYbxHh9g",
+          "mode": "list",
+          "cachedResultName": "Salon Client Bookings",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1quPPt0o-VzqPlEHdR0ghe6I-xUjAvkPJzZNXYbxHh9g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Clients",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1quPPt0o-VzqPlEHdR0ghe6I-xUjAvkPJzZNXYbxHh9g/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Booking ID": "={{ $json[\"Booking ID\"] }}",
+            "Booking Ref": "={{ $json[\"Booking Ref\"] }}",
+            "Status": "={{ $json.Status }}",
+            "Client Name": "={{ $json.Name }}",
+            "Phone": "={{ $json[\"Phone Number\"] }}",
+            "Email": "={{ $json[\"Email Address\"] }}",
+            "Appointment Time": "={{ $json.Time }}",
+            "Service": "={{ $json.Service }}",
+            "Notes": "={{ $json[\"Additional Notes\"] }}",
+            "End Time ISO": "={{ $json[\"End Time ISO\"] }}"
+          },
+          "matchingColumns": [
+            "Booking ID"
+          ],
+          "schema": [
+            {
+              "id": "Booking ID",
+              "displayName": "Booking ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Booking Ref",
+              "displayName": "Booking Ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Client Name",
+              "displayName": "Client Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Appointment Time",
+              "displayName": "Appointment Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Service",
+              "displayName": "Service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "End Time ISO",
+              "displayName": "End Time ISO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Follow-Up Sent",
+              "displayName": "Follow-Up Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -160,
+        -416
+      ],
+      "id": "48ccb481-9f59-4680-8b76-569bfe89206c",
+      "name": "Upsert Booking in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NHVS7wxYbE9eKPSs",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "={{ $('Normalize Booking data').item.json['Status Header'] }}\n\nRef: {{ $('Normalize Booking data').item.json['Booking Ref'] }}\nTime: {{ $('Normalize Booking data').item.json['Time'] }}\nClient: {{ $('Normalize Booking data').item.json['Name'] }}\nPhone: {{ $('Normalize Booking data').item.json['Phone Number'] }}\nService: {{ $('Normalize Booking data').item.json['Service'] }}\nNotes: {{ $('Normalize Booking data').item.json['Additional Notes'] }}\n\nTap to confirm on WhatsApp:\n{{ $('Normalize Booking data').item.json[\"WhatsApp Link\"] }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        -416
+      ],
+      "id": "801137de-db8c-40d7-a9c8-3368ecc6ded8",
+      "name": "Alert Barber on Telegram",
+      "webhookId": "4de1f32d-fbb5-475a-9854-de7934b3e765",
+      "credentials": {
+        "telegramApi": {
+          "id": "FcwQDWcNkLxUbpZB",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "63459e31-ddc4-43bf-9935-73b19f42bbd1",
+              "leftValue": "={{ $json.message.text }}",
+              "rightValue": "=busy",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        -528,
+        -48
+      ],
+      "id": "350eb3e0-b193-4b1d-831b-8f0dbdd2b0d8",
+      "name": "Contains \"busy\" "
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "b7426d25-4a0d-4b79-8241-b1cc4dc325bd",
+              "leftValue": "={{ $json.data.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        80,
+        -64
+      ],
+      "id": "c77a8b83-36c4-49f8-9883-d0e037f8792b",
+      "name": "Is Next hour Free?"
+    },
+    {
+      "parameters": {
+        "content": "##                                      1.  Online Booking, Reschedule & Cancellation Sync",
+        "height": 80,
+        "width": 1126
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        -544
+      ],
+      "id": "a5dbaf34-e1a7-45ed-8156-43f84f273a30",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## 2.  Real-Time Walk-In Conflict Engine ('busy' Command)",
+        "height": 80,
+        "width": 1136,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -800,
+        -176
+      ],
+      "id": "54574703-e043-4264-9dd1-258b26803448",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Automated Post-Visit Status & Review Follow-Up\nRuns hourly to detect completed appointments, sends a one-tap WhatsApp review prompt to the barber, and updates the ledger to Completed.\n",
+        "height": 144,
+        "width": 1248
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -784,
+        176
+      ],
+      "id": "eadc2fcf-f2de-4fa8-ac42-015e61b8b893",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -768,
+        368
+      ],
+      "id": "d8dae79e-0e9f-400c-9538-243ba9419090",
+      "name": "Hourly Post-Visit Check"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1quPPt0o-VzqPlEHdR0ghe6I-xUjAvkPJzZNXYbxHh9g",
+          "mode": "list",
+          "cachedResultName": "Salon Client Bookings",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1quPPt0o-VzqPlEHdR0ghe6I-xUjAvkPJzZNXYbxHh9g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Clients",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1quPPt0o-VzqPlEHdR0ghe6I-xUjAvkPJzZNXYbxHh9g/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -496,
+        368
+      ],
+      "id": "552bfb30-51ee-4843-9930-81e97dafc810",
+      "name": "Fetch Salon Bookings",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NHVS7wxYbE9eKPSs",
+          "name": "Google Sheets account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "add3e29f-2bad-42b8-89e6-fbcbf4e3e6a6",
+              "leftValue": "={{ ['Booked','Rescheduled', 'ACCEPTED'].includes($json['Status']) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "a5db5a3a-1bb7-4ced-87bf-6ec9ba46fe85",
+              "leftValue": "={{ $json['Follow-Up Sent'] || '' }}",
+              "rightValue": "Yes",
+              "operator": {
+                "type": "string",
+                "operation": "notEquals"
+              }
+            },
+            {
+              "id": "95a5eead-47c7-46a8-acbf-bacff8d1bdc8",
+              "leftValue": "={{ Boolean($json['End Time ISO']) && (new Date($json['End Time ISO']).getTime() < (Date.now() - 3600000)) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        -208,
+        368
+      ],
+      "id": "3dcdbbb2-a06a-4898-b916-4d7b7095fd5f",
+      "name": "Filter Completed Visits"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=✅ VISIT COMPLETED — FOLLOW-UP DUE\n\nClient: {{ $json['Client Name'] }}\nService: {{ $json['Service'] }}\nRef: {{ $json['Booking Ref'] }}\n\nTap below to send a thank-you & review request on WhatsApp:\nhttps://wa.me/{{ String($json['Phone']).replace(/[^0-9]/g, '').replace(/^0/, '234') }}?text={{ encodeURIComponent('Hello ' + $json['Client Name'] + ',\\n\\nThank you for visiting PJ Barber Shop today for your ' + $json['Service'] + '. We truly appreciate your patronage!\\n\\nCould you spare 15 seconds to leave us a quick review here?\\nhttps://g.page/r/YOUR-REVIEW-LINK\\n\\n— PJ Barber Shop Team') }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        336,
+        336
+      ],
+      "id": "923b1875-90b4-4b9d-9400-b166d6d78dc2",
+      "name": "Send Review Prompt to Barber",
+      "webhookId": "82be51ec-5405-498d-94c4-ee9a637f3fd3",
+      "credentials": {
+        "telegramApi": {
+          "id": "FcwQDWcNkLxUbpZB",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1quPPt0o-VzqPlEHdR0ghe6I-xUjAvkPJzZNXYbxHh9g",
+          "mode": "list",
+          "cachedResultName": "Salon Client Bookings",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1quPPt0o-VzqPlEHdR0ghe6I-xUjAvkPJzZNXYbxHh9g/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Clients",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1quPPt0o-VzqPlEHdR0ghe6I-xUjAvkPJzZNXYbxHh9g/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Booking ID": "={{ $json[\"Booking ID\"] }}",
+            "Status": "Completed",
+            "Follow-Up Sent": "Yes"
+          },
+          "matchingColumns": [
+            "Booking ID"
+          ],
+          "schema": [
+            {
+              "id": "Booking ID",
+              "displayName": "Booking ID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Booking Ref",
+              "displayName": "Booking Ref",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Client Name",
+              "displayName": "Client Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email",
+              "displayName": "Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Appointment Time",
+              "displayName": "Appointment Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Service",
+              "displayName": "Service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "End Time ISO",
+              "displayName": "End Time ISO",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Follow-Up Sent",
+              "displayName": "Follow-Up Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        352,
+        512
+      ],
+      "id": "ba798c06-7fc9-4987-8795-2492226956e6",
+      "name": "Mark Visit Completed",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "NHVS7wxYbE9eKPSs",
+          "name": "Google Sheets account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "On Booking Created / updated": [
+      {
+        "json": {
+          "triggerEvent": "BOOKING_CREATED",
+          "createdAt": "2026-12-28T17:18:40.075Z",
+          "bookerUrl": "https://cal.com",
+          "bookerOrganizationId": null,
+          "title": "Hair Grooming between PJ Barber Shop and Shany Smith",
+          "startTime": "2026-12-31T12:45:00.000Z",
+          "endTime": "2026-12-31T13:30:00.000Z",
+          "additionalNotes": "Just faint dye",
+          "type": "general-hair-cut",
+          "eventTypeTitle": "Hair Grooming",
+          "description": "Sharp skin fade, clean line-up & beard grooming - #4000<br data-soft=\"true\">Custom Style / Hair Dye / Consultation : Price Confirmed after brief description or consultation",
+          "eventTypeId": 8328247,
+          "hideCalendarNotes": false,
+          "hideCalendarEventDetails": false,
+          "privateNoteEnabled": false,
+          "privateNoteMode": null,
+          "privateNoteTemplate": null,
+          "hideOrganizerEmail": false,
+          "schedulingType": null,
+          "seatsPerTimeSlot": null,
+          "seatsShowAttendees": true,
+          "seatsShowAvailabilityCount": true,
+          "customReplyToEmail": null,
+          "disableRescheduling": false,
+          "disableReschedulingScope": "HOST_AND_ATTENDEE",
+          "disableCancelling": false,
+          "disableCancellingScope": "HOST_AND_ATTENDEE",
+          "organizer": {
+            "id": 3594925,
+            "name": "PJ Barber Shop",
+            "email": "pj.dladybarber@gmail.com",
+            "username": "pj-barber-shop-ede4wq",
+            "timeZone": "Africa/Lagos",
+            "language": {
+              "locale": "en"
+            },
+            "timeFormat": "h:mma",
+            "utcOffset": 60
+          },
+          "attendees": [
+            {
+              "name": "Shany Smith",
+              "email": "Shanysmith@gmail.com",
+              "timeZone": "Africa/Lagos",
+              "language": {
+                "locale": "en"
+              },
+              "phoneNumber": "+2348137127938",
+              "bookingSeat": null,
+              "utcOffset": 60,
+              "firstName": "Shany",
+              "lastName": "Smith"
+            }
+          ],
+          "customInputs": {},
+          "responses": {
+            "name": {
+              "label": "your_name",
+              "value": "Shany Smith",
+              "isHidden": false
+            },
+            "email": {
+              "label": "email_address",
+              "value": "Shanysmith@gmail.com",
+              "isHidden": false
+            },
+            "attendeePhoneNumber": {
+              "label": "phone_number",
+              "value": "+2348137127938",
+              "isHidden": false
+            },
+            "location": {
+              "label": "location",
+              "value": {
+                "value": "inPerson",
+                "optionValue": ""
+              },
+              "isHidden": false
+            },
+            "title": {
+              "label": "Service:",
+              "value": "Hair fade and dye",
+              "isHidden": false
+            },
+            "notes": {
+              "label": "additional_notes",
+              "value": "Just faint dye",
+              "isHidden": false
+            },
+            "guests": {
+              "label": "additional_guests",
+              "value": [],
+              "isHidden": true
+            },
+            "rescheduleReason": {
+              "label": "reason_for_reschedule",
+              "isHidden": false
+            }
+          },
+          "userFieldsResponses": {},
+          "location": "PJ BARBERSHOP, beside Safeway hospital, opposite temple hill supermarket, Sangotedo, Nigeria",
+          "iCalUID": "7BMVhKYugUgjxCXcYFDdag@Cal.com",
+          "iCalSequence": 0,
+          "requiresConfirmation": false,
+          "oneTimePassword": null,
+          "platformClientId": "",
+          "platformRescheduleUrl": "",
+          "platformCancelUrl": "",
+          "platformBookingUrl": "",
+          "uid": "7BMVhKYugUgjxCXcYFDdag",
+          "organizationId": null,
+          "emailBrandingOrganizationId": null,
+          "hashedLink": null,
+          "cancellationReason": null,
+          "rejectionReason": null,
+          "hideBranding": false,
+          "appsStatus": [
+            {
+              "appName": "Google Calendar",
+              "type": "google_calendar",
+              "success": 1,
+              "failures": 0,
+              "errors": []
+            }
+          ],
+          "destinationCalendar": [
+            {
+              "id": 1901030,
+              "integration": "google_calendar",
+              "externalId": "pj.dladybarber@gmail.com",
+              "primaryEmail": "pj.dladybarber@gmail.com",
+              "userId": 3594925,
+              "credentialId": 3061138,
+              "delegationCredentialId": null,
+              "customCalendarReminder": null
+            }
+          ],
+          "bookingId": 31222689,
+          "status": "ACCEPTED",
+          "eventTitle": "Hair Grooming",
+          "eventDescription": "Sharp skin fade, clean line-up & beard grooming - #4000<br data-soft=\"true\">Custom Style / Hair Dye / Consultation : Price Confirmed after brief description or consultation",
+          "price": 0,
+          "currency": "usd",
+          "length": 45,
+          "assignmentReason": [],
+          "metadata": {},
+          "platformOAuthClientId": null
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Barber Text Trigger": {
+      "main": [
+        [
+          {
+            "node": "Contains \"busy\" ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request (Check Next Hour Bookings)": {
+      "main": [
+        [
+          {
+            "node": "Is Next hour Free?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "On Booking Created / updated": {
+      "main": [
+        [
+          {
+            "node": "Normalize Booking data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Booking data": {
+      "main": [
+        [
+          {
+            "node": "Upsert Booking in Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Booking in Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Alert Barber on Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contains \"busy\" ": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request (Check Next Hour Bookings)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Next hour Free?": {
+      "main": [
+        [
+          {
+            "node": "Book Walk-In Slot",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Confirm Slot Blocked",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Conflict Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hourly Post-Visit Check": {
+      "main": [
+        [
+          {
+            "node": "Fetch Salon Bookings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Salon Bookings": {
+      "main": [
+        [
+          {
+            "node": "Filter Completed Visits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Completed Visits": {
+      "main": [
+        [
+          {
+            "node": "Send Review Prompt to Barber",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Mark Visit Completed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "timezone": "Africa/Lagos",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "knDHKxM28Hd7g5cg"
+  },
+  "versionId": "7fae1596-dc03-432c-b40c-886807675b4c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "777a595e390eee5a215fab8e16f38f141d8ea60731e156b559a18412dc8d8d63"
+  },
+  "nodeGroups": [],
+  "id": "EdYXfxBPqYu85ODx",
+  "tags": []
+}
